@@ -101,7 +101,7 @@
     "gotcha": "userId guarda o id do usuário do Postgres como texto: não existe chave estrangeira entre bancos diferentes, então apagar um usuário no Postgres deixa as tarefas dele órfãs no Mongo."
   },
   "backend/src/lib/database.ts": {
-    "what": "Cria o pool do pg (Postgres) e exporta connectDatabases (conecta nos dois bancos e imprime ✓) e getDatabaseStatus (SELECT 1 no Postgres + estado da conexão do Mongoose), usado pelo GET /health.",
+    "what": "Cria o pool do pg (Postgres) e exporta connectDatabases (conecta nos dois bancos e avisa no terminal) e getDatabaseStatus (SELECT 1 no Postgres + estado da conexão do Mongoose), usado pelo GET /health.",
     "why": "Um ponto só para os dois bancos deixa claro quem usa o quê e permite um /health que responde 503 se qualquer um cair. Se quebrar, a API não sobe.",
     "gotcha": "O pool só conecta na primeira consulta, por isso connectDatabases roda um SELECT 1. As tabelas não são criadas aqui: quem aplica o db/schema.sql é o seed."
   },

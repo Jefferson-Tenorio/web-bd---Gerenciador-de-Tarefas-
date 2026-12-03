@@ -100,8 +100,8 @@ export function TasksPage() {
       {error && (
         <div className="fixed right-4 bottom-4 flex max-w-sm items-start gap-3 rounded-lg bg-red-600 p-4 text-white shadow-lg">
           <span>{error}</span>
-          <button onClick={clearError} className="font-bold">
-            ✕
+          <button onClick={clearError} className="font-semibold underline">
+            Fechar
           </button>
         </div>
       )}

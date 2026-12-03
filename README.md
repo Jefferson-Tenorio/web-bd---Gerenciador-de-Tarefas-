@@ -140,11 +140,11 @@ mensagem em português.
 | GET    | `/health`        |      | estado dos dois bancos                                   |
 | POST   | `/auth/register` |      | `{ username, password }`                                 |
 | POST   | `/auth/login`    |      | devolve o token (5 tentativas/15min)                     |
-| POST   | `/auth/logout`   | ✔    | revoga o token (grava o `jti` no Postgres)               |
-| GET    | `/tasks`         | ✔    | árvore de tarefas do usuário                             |
-| POST   | `/tasks`         | ✔    | `{ title, priority, description?, dueDate?, parentId? }` |
-| PATCH  | `/tasks/:id`     | ✔    | qualquer campo + `done`                                  |
-| DELETE | `/tasks/:id`     | ✔    | exclui a tarefa e as subtarefas                          |
+| POST   | `/auth/logout`   | sim  | revoga o token (grava o `jti` no Postgres)               |
+| GET    | `/tasks`         | sim  | árvore de tarefas do usuário                             |
+| POST   | `/tasks`         | sim  | `{ title, priority, description?, dueDate?, parentId? }` |
+| PATCH  | `/tasks/:id`     | sim  | qualquer campo + `done`                                  |
+| DELETE | `/tasks/:id`     | sim  | exclui a tarefa e as subtarefas                          |
 
 ### Autenticação (mesma ideia do furniro)
 

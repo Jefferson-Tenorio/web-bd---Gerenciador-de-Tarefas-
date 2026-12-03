@@ -40,7 +40,7 @@ async function seedUsers() {
       [username, passwordHash],
     );
     users.push(rows[0]);
-    console.log(`👤 [Postgres] Usuário criado: ${username} / ${password}`);
+    console.log(`[Postgres] Usuário criado: ${username} / ${password}`);
   }
   return users;
 }
@@ -88,24 +88,24 @@ async function seedTasks(userId: string) {
   ]);
 
   console.log(
-    `📝 [MongoDB] ${await TaskModel.countDocuments()} tarefas criadas`,
+    `[MongoDB] ${await TaskModel.countDocuments()} tarefas criadas`,
   );
 }
 
 async function main() {
-  console.log("🌱 Iniciando o seed...");
+  console.log("Iniciando o seed...");
   await createTables();
   const [admin] = await seedUsers();
 
   await mongoose.connect(env.mongoUrl);
   await seedTasks(admin.id);
 
-  console.log("✅ Seed concluído!");
+  console.log("Seed concluído.");
 }
 
 main()
   .catch((error) => {
-    console.error("❌ Erro durante o seed:", error);
+    console.error("Erro durante o seed:", error);
     process.exit(1);
   })
   .finally(async () => {

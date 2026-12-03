@@ -95,7 +95,7 @@ export function TaskItem({
             </span>
             {task.dueDate && (
               <span className="text-xs text-slate-500">
-                📅 {formatDate(task.dueDate)}
+                Prazo: {formatDate(task.dueDate)}
               </span>
             )}
             {totalSubtasks > 0 && (

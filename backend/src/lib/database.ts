@@ -18,9 +18,9 @@ pool.on("error", (error) => console.error("[ERRO] Postgres:", error.message));
 export async function connectDatabases(): Promise<void> {
   // O pool só conecta na primeira consulta: esta falha cedo se o banco estiver fora.
   await pool.query("SELECT 1");
-  console.log("✓ Postgres conectado");
+  console.log("Postgres conectado");
   await mongoose.connect(env.mongoUrl);
-  console.log("✓ MongoDB conectado");
+  console.log("MongoDB conectado");
 }
 
 export async function getDatabaseStatus() {
