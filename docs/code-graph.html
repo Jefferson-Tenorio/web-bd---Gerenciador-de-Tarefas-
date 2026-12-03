@@ -228,7 +228,7 @@ function select(id){
 function renderPanel(n,outs,ins){
   const cur=CUR[n.file]||{};
   const L=LAYERS.find(l=>l.id===n.layer)||LAYERS[0];
-  let h=`<span class="clr" onclick="clearSel()">✕ limpar</span><span class="badge" style="--lc:var(${L.c})">${L.id} · ${L.name}</span>`;
+  let h=`<span class="clr" onclick="clearSel()">limpar</span><span class="badge" style="--lc:var(${L.c})">${L.id} · ${L.name}</span>`;
   h+=`<div class="p-file" style="margin-top:10px">${esc(n.file)}</div>`;
   h+=`<div class="p-deg"><span><b>${n.in}</b> o usam</span><span><b>${n.out}</b> usa</span></div>`;
   if(cur.what){ h+=`<div class="p-lbl">O que faz</div><div class="p-val">${esc(cur.what)}</div>`; }
