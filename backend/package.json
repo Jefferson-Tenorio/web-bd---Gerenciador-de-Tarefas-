@@ -1,15 +1,13 @@
 {
   "name": "backend-web-bd",
   "version": "1.0.0",
-  "main": "dist/index.js",
   "description": "API REST do gerenciador de tarefas: Express + pg (Postgres) + Mongoose (MongoDB)",
   "scripts": {
-    "start": "node --env-file=.env dist/index.js",
+    "start": "tsx --env-file=.env src/index.ts",
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "build": "tsc",
     "db:seed": "tsx --env-file=.env db/seed.ts",
     "db:reset": "tsx --env-file=.env db/seed.ts --reset",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p db"
+    "typecheck": "tsc && tsc -p db"
   },
   "license": "ISC",
   "dependencies": {
@@ -19,7 +17,8 @@
     "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.2",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
@@ -27,7 +26,6 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
   "allowScripts": {

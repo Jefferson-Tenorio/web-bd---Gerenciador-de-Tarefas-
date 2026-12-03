@@ -12,7 +12,7 @@ Run from the repo root (Node 22+, Docker required). These are one-line commands 
 npm run setup      # copies .env.example -> .env, installs deps, starts DBs, seed
 npm run clean      # delete node_modules and dist folders
 npm run dev        # API on :3000 (tsx watch) + Vite on :5173, via concurrently
-npm run check      # backend + frontend typecheck, then both builds; stops on first failure
+npm run check      # backend + frontend typecheck; stops on first failure
 npm run db:up      # start only the Postgres + Mongo containers
 npm run db:seed    # recreate users (Postgres) and tasks (MongoDB)
 npm run db:reset   # drop Postgres tables, recreate them from backend/db/schema.sql, seed
@@ -20,7 +20,7 @@ npm run db:reset   # drop Postgres tables, recreate them from backend/db/schema.
 
 Per side: `npm run typecheck --prefix backend` / `--prefix frontend`.
 
-There are **no tests, no ESLint and no Prettier** (deliberately removed); `tsc` via `npm run check` is the only verification. Seed users: `admin / admin123` (has tasks), `user / user123`. Postgres is exposed on host port **5433**, not 5432.
+There are **no tests, no ESLint and no Prettier** (deliberately removed); `tsc` via `npm run check` is the only verification. The backend has **no build step and no `dist/`**: `tsx` runs the TypeScript directly (dev, start, seed) and `tsc` is `noEmit`. Only the frontend builds (`npm run build --prefix frontend`, for deploy). Seed users: `admin / admin123` (has tasks), `user / user123`. Postgres is exposed on host port **5433**, not 5432.
 
 ## Architecture
 

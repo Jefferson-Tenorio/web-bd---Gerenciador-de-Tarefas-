@@ -21,6 +21,10 @@ npm run setup   # .env, dependências, sobe os bancos, cria as tabelas e roda o 
 npm run dev     # API em http://localhost:3000 e site em http://localhost:5173
 ```
 
+O backend não tem etapa de build: o [`tsx`](https://tsx.is) roda o TypeScript direto (`npm run dev`
+com recarga automática, `npm start --prefix backend` sem). Só o frontend tem build
+(`npm run build --prefix frontend`, que gera `frontend/dist/`), e só para publicar o site.
+
 Usuários de teste: `admin / admin123` (já tem tarefas) e `user / user123`.
 
 | Comando            | O que faz                                              |
@@ -29,7 +33,7 @@ Usuários de teste: `admin / admin123` (já tem tarefas) e `user / user123`.
 | `npm run dev`      | Sobe backend e frontend juntos                         |
 | `npm run db:up`    | Sobe só os containers dos bancos                       |
 | `npm run db:down`  | Para os containers (os dados ficam nos volumes)        |
-| `npm run check`    | Typecheck e build dos dois lados                       |
+| `npm run check`    | Typecheck dos dois lados (o `tsc` não gera arquivos)   |
 | `npm run db:seed`  | Recria os usuários (Postgres) e as tarefas (MongoDB)   |
 | `npm run db:reset` | Apaga e recria as tabelas do Postgres e roda o seed  |
 | `npm run clean`    | Remove node_modules e dist                             |
