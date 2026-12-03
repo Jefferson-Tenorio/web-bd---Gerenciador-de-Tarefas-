@@ -1,0 +1,35 @@
+# Só os dois bancos. A API e o frontend rodam direto na máquina (npm run dev).
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: webbd-postgres
+    environment:
+      POSTGRES_USER: webbd
+      POSTGRES_PASSWORD: webbd
+      POSTGRES_DB: webbd
+    ports:
+      - "5433:5432" # 5433 na máquina para não brigar com outro Postgres local
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webbd"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    container_name: webbd-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  mongodata:

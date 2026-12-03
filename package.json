@@ -1,0 +1,24 @@
+{
+  "name": "web-bd",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Gerenciador de tarefas pessoais: API Express (Postgres + MongoDB) e React + Vite",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "check": "node scripts/check.mjs",
+    "clean": "node scripts/clean.mjs",
+    "db:migrate": "npm run db:migrate --prefix backend",
+    "db:seed": "npm run db:seed --prefix backend",
+    "db:reset": "npm run db:reset --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.4"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "ISC"
+}

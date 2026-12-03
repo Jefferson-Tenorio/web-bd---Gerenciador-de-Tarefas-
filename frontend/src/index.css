@@ -1,0 +1,28 @@
+/*
+ * Estilos globais com Tailwind CSS.
+ *
+ * Define a cor da marca (usada como bg-brand, text-brand...) e as três classes
+ * reaproveitadas nos formulários e botões: .input, .btn-primary e .btn-ghost.
+ */
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #4f46e5;
+  --color-brand-dark: #4338ca;
+}
+
+body {
+  @apply bg-slate-100 text-slate-800 antialiased;
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand focus:ring-1 focus:ring-brand;
+  }
+  .btn-primary {
+    @apply rounded-md bg-brand px-4 py-2 font-medium text-white transition hover:bg-brand-dark disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply rounded-md px-2 py-1 text-slate-600 hover:bg-slate-100;
+  }
+}

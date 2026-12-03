@@ -1,0 +1,126 @@
+{
+  "frontend/src/main.tsx": {
+    "what": "Ponto de entrada do navegador: monta o <App> dentro da div #root do index.html, envolvido em StrictMode, e carrega o index.css (Tailwind).",
+    "why": "Isola a montagem do React num arquivo só, sem lógica. Se quebrar, a página fica em branco: nada do React chega a ser desenhado.",
+    "gotcha": "Em desenvolvimento, o StrictMode executa os efeitos duas vezes; por isso o GET /tasks aparece duplicado no log da API só no modo dev."
+  },
+  "frontend/src/App.tsx": {
+    "what": "Desenha o cabeçalho (nome do app, 'Olá, usuário' e botão Sair) e escolhe a tela: com username na authStore mostra o TasksPage; sem, o AuthPage. O Sair chama api.logout() e depois clearSession().",
+    "why": "Com só duas telas, decidir pela sessão substitui um roteador (React Router) e as rotas protegidas. Como o App lê a store, qualquer lugar que limpe a sessão (o botão Sair ou um 401 no api.ts) leva de volta ao login sem código extra. Se quebrar, o usuário não troca de tela nem consegue sair.",
+    "gotcha": "A sessão local é apagada mesmo se a API falhar (catch vazio): com o servidor fora do ar o usuário sai, mas o token não entra na denylist e continua válido até expirar."
+  },
+  "frontend/src/components/AuthPage.tsx": {
+    "what": "Formulário único de login e cadastro; o estado mode decide entre api.login e api.register. Login bem-sucedido chama saveSession; o cadastro volta ao modo login com a mensagem verde 'Conta criada! Agora faça login.'. Erros da API aparecem em vermelho.",
+    "why": "Login e cadastro pedem os mesmos dois campos, então um componente evita formulários duplicados (o furniro tinha dois). O required/minLength do navegador é só conforto: a regra que vale (usuário 3+, senha 6+) está no authService. Se quebrar, ninguém entra no sistema.",
+    "gotcha": "O cadastro não devolve token: depois de criar a conta o usuário ainda precisa fazer login."
+  },
+  "frontend/src/components/TasksPage.tsx": {
+    "what": "Tela principal: formulário de nova tarefa, os filtros de prioridade e status, a lista em árvore e o aviso de erro fixo no canto. Recebe dados e ações do useTasks e aplica filterTree e depois sortTree antes de desenhar.",
+    "why": "Filtrar e ordenar no navegador, sobre a árvore que já chegou, evita uma chamada à API a cada troca de filtro; o estado dos filtros fica aqui porque só esta tela o usa. Se quebrar, o usuário logado vê a tela vazia."
+  },
+  "frontend/src/components/TaskItem.tsx": {
+    "what": "Desenha uma tarefa (checkbox, título, prioridade colorida, prazo, 'x/y subtarefas', descrição) com os botões + Sub, Editar e Excluir. Abre o TaskForm dentro do próprio item e renderiza a si mesmo para cada subtarefa.",
+    "why": "A recursão faz a tela acompanhar a árvore em qualquer profundidade sem código por nível: é o coração da 'tarefa composta'. O submitAndClose só fecha o formulário se a API aceitou, para o usuário não perder o que digitou. Se quebrar, a lista não aparece.",
+    "gotcha": "O prazo é exibido com timeZone UTC: ele é salvo como meia-noite UTC e, sem isso, no Brasil apareceria o dia anterior."
+  },
+  "frontend/src/components/TaskForm.tsx": {
+    "what": "Campos título, prioridade, prazo e descrição num único estado (values), com um handleChange que usa o atributo name do campo. Ao enviar chama onSubmit e mostra 'Salvando...'; na criação, limpa os campos se deu certo.",
+    "why": "Um só formulário atende criar tarefa, criar subtarefa e editar, mudando só as props. Os limites (maxLength 120 e 1000) repetem os do schema para avisar antes de enviar. Se quebrar, não dá para criar nem editar tarefas.",
+    "gotcha": "O handleChange depende de o atributo name ser igual ao campo de TaskFormValues: renomear um sem o outro grava o valor na chave errada, sem erro de tipo."
+  },
+  "frontend/src/useTasks.ts": {
+    "what": "Hook que guarda tasks, loading e error; busca GET /tasks ao montar (reloadTasks) e expõe create, update e remove, que passam por runAndReload: executa a ação, recarrega a árvore e devolve true ou false.",
+    "why": "Recarregar do servidor depois de cada ação, em vez de editar o estado à mão, garante que a tela mostra exatamente o que está no banco, inclusive a cascata e as regras aplicadas pela API. O true/false deixa o formulário decidir se fecha. Se quebrar, a tela não carrega nem atualiza.",
+    "gotcha": "Toda ação custa duas requisições (a ação + GET /tasks): simples e correto para listas pequenas, não para milhares de tarefas."
+  },
+  "frontend/src/taskTree.ts": {
+    "what": "Três funções puras e recursivas: sortTree (pendentes antes, depois Alta > Média > Baixa, em cada nível), filterTree (mantém a tarefa se ela ou algum descendente bate com os filtros) e subtaskProgress (concluídas/total em todos os níveis).",
+    "why": "Separadas da tela, são fáceis de explicar e de testar e não alteram a árvore original. O filterTree preserva os ancestrais para que uma subtarefa encontrada não apareça solta, sem contexto. Se quebrar, os filtros, a ordem ou o contador 'x/y subtarefas' ficam errados."
+  },
+  "frontend/src/types.ts": {
+    "what": "Tipos do contrato com a API (TaskNode, TaskInput, TaskPatch, TaskFormValues), a lista PRIORITIES e os rótulos em português (Baixa, Média, Alta).",
+    "why": "Frontend e backend são projetos separados e não importam código um do outro, então estes tipos espelham o que a API devolve. Se divergirem da API, o TypeScript não avisa: o erro só aparece com o app rodando.",
+    "gotcha": "É uma cópia manual de backend/src/models/task.ts: mudar um campo lá exige mudar aqui também."
+  },
+  "frontend/src/authStore.ts": {
+    "what": "Store Zustand com username e token, mais saveSession e clearSession. O middleware persist grava a sessão no localStorage, na chave 'webbd-auth'.",
+    "why": "O token precisa ser lido fora dos componentes (o api.ts usa useAuthStore.getState()) e a troca de sessão precisa redesenhar o App; o Zustand resolve as duas coisas em poucas linhas, sem Context nem Provider. Se quebrar, o recarregar da página desloga o usuário.",
+    "gotcha": "O token fica no localStorage, legível por qualquer script da página (risco em caso de XSS). O furniro também usava cookie HttpOnly; aqui ficou só o header Bearer, por simplicidade."
+  },
+  "frontend/src/api.ts": {
+    "what": "request() faz o fetch: envia JSON, anexa Authorization: Bearer <token>, transforma resposta de erro em Error com a mensagem da API e limpa a sessão num 401. O objeto api tem uma função por endpoint; getErrorMessage padroniza a mensagem.",
+    "why": "É a fronteira com o backend: a ligação com o routes.ts é por HTTP (fetch para localhost:3000), não por import, e por isso não há linha entre as duas metades do grafo. Centralizar aqui evita repetir token e tratamento de erro em sete lugares. Se quebrar, nenhuma tela fala com a API.",
+    "gotcha": "O logout automático no 401 só acontece se havia token: o 401 de senha errada no login não limpa nada."
+  },
+  "backend/src/index.ts": {
+    "what": "Cria o app Express: cors (só a origem do frontend), express.json, requestLogger, as rotas e, por último, o errorHandler. Conecta no Postgres e no MongoDB e só então chama listen.",
+    "why": "A ordem dos app.use é o caminho de toda requisição; o errorHandler precisa ser o último para receber os erros de qualquer rota. Conectar antes de ouvir evita aceitar requisições sem banco. Se a conexão falhar, o processo encerra com código 1.",
+    "gotcha": "O cors aceita só FRONTEND_URL (padrão http://localhost:5173): abrir o site em outra porta faz o navegador bloquear as chamadas."
+  },
+  "backend/src/routes.ts": {
+    "what": "Lista todos os endpoints: GET /health, POST /auth/register, /auth/login e /auth/logout, e GET/POST/PATCH/DELETE /tasks. Aplica o rate limit (5 logins a cada 15 minutos por IP) no login e o authenticate em todas as rotas de tarefas.",
+    "why": "Um arquivo com todas as rotas dá a visão completa da API e mostra, rota por rota, quais middlewares rodam antes do controller. É aqui que chegam as chamadas HTTP do api.ts do frontend. Se quebrar, a API inteira responde 404.",
+    "gotcha": "O /auth/logout não usa authenticate de propósito: com token inválido, o logout só não faz nada. O rate limit guarda os contadores em memória, então reiniciar a API zera as tentativas."
+  },
+  "backend/src/middlewares/requestLogger.ts": {
+    "what": "Middleware que imprime data, método e URL de cada requisição e, fora do GET, o corpo em JSON com o campo password trocado por '***'.",
+    "why": "Mostra a API funcionando no terminal durante a aula e ajuda a depurar. A máscara existe porque o furniro imprimia a senha em texto puro. Se quebrar, a API continua funcionando, só perde o log."
+  },
+  "backend/src/middlewares/authenticate.ts": {
+    "what": "Exporta readBearerToken (tira o token do header Authorization) e o middleware authenticate: sem token lança AppError 401 'Não autenticado'; com token, chama authService.authenticateToken e preenche req.user.",
+    "why": "Proteger as rotas num middleware tira a checagem de login de dentro de cada controller. Lançar AppError, em vez de responder direto, mantém um só caminho de erro (o errorHandler). Se quebrar, as rotas de tarefas dão 401 para todos ou passam sem usuário.",
+    "gotcha": "O authController também importa readBearerToken daqui (para o logout): é a única dependência de um controller em um middleware."
+  },
+  "backend/src/middlewares/errorHandler.ts": {
+    "what": "Último middleware: AppError vira o status dele com { message }; ValidationError e CastError do Mongoose viram 400 com a mensagem do schema ou 'Valor inválido no campo \"x\"'; qualquer outro erro vira 500 e é impresso no terminal.",
+    "why": "No Express 5, erros de funções async chegam aqui sozinhos, então controllers e services não precisam de try/catch. Traduzir os erros do Mongoose mantém as mensagens de validação em português. Se quebrar, o frontend recebe erros genéricos e não consegue mostrar a mensagem certa.",
+    "gotcha": "O Express só reconhece um tratador de erros pelos 4 parâmetros: apagar o _next 'não usado' desliga o tratamento sem nenhum aviso."
+  },
+  "backend/src/controllers/authController.ts": {
+    "what": "register, login e logout. readCredentials exige username e password (400 se faltar). register responde 201 com { id, username }; login responde { username, token }; logout revoga o token do header.",
+    "why": "Deixa no controller só o que é HTTP (ler o corpo, escolher o status) e as regras no service. Não tem try/catch porque o Express 5 encaminha os erros async ao errorHandler. Se quebrar, ninguém cadastra, entra ou sai."
+  },
+  "backend/src/controllers/taskController.ts": {
+    "what": "list, create, update e remove: leem req.user!.userId (preenchido pelo authenticate), o id da URL e o corpo, chamam o taskService e respondem 200 ou 201. remove responde { deleted: N }.",
+    "why": "Mantém o HTTP separado das regras. O userId vem sempre do token, nunca do corpo, então um usuário não consegue agir em nome de outro. Se quebrar, a tela de tarefas não carrega nem salva.",
+    "gotcha": "O '!' em req.user! confia que a rota passou pelo authenticate: ligar estes handlers numa rota sem ele derruba a requisição com 500."
+  },
+  "backend/src/services/authService.ts": {
+    "what": "register (valida tamanhos, 409 se o nome existe, grava o hash bcrypt), login (compara a senha e assina um JWT HS256 com userId, username, jti, issuer, audience e validade), logout (grava o jti na TokenDenylist) e authenticateToken (verifica o JWT e consulta a denylist).",
+    "why": "Um JWT sozinho não pode ser revogado antes de expirar; guardar o jti numa denylist no Postgres faz o logout valer na hora. A mesma mensagem para usuário inexistente e senha errada não revela quais nomes existem. Se quebrar, ninguém autentica e todas as rotas de tarefas param.",
+    "gotcha": "O segredo padrão do JWT é 'change-me' (lib/env.ts): sem JWT_SECRET no .env, quem lê o código consegue forjar tokens. Os registros da denylist nunca são apagados depois que o token expira."
+  },
+  "backend/src/services/taskService.ts": {
+    "what": "getTree monta a árvore do usuário em memória (buildTree); create confere se o pai existe; update recusa concluir uma tarefa com subtarefas pendentes; remove apaga a tarefa e todos os descendentes (collectDescendantIds). Toda consulta filtra por userId.",
+    "why": "Concentra as regras que o MongoDB não garante: isolamento entre usuários, a regra da tarefa composta e a exclusão em cascata (o Mongo não tem ON DELETE CASCADE). Se quebrar, as regras da tarefa composta somem ou um usuário passa a ver tarefas de outro.",
+    "gotcha": "update e remove carregam todas as tarefas do usuário para checar subtarefas e descendentes: correto, mas cresce com o número de tarefas. O update não permite mudar o parentId (mover uma tarefa)."
+  },
+  "backend/src/models/task.ts": {
+    "what": "Schema Mongoose da coleção tasks (userId, parentId, title, description, priority, done, dueDate e timestamps) com as mensagens de validação em português, o TaskModel e o toTask, que converte _id e parentId para string.",
+    "why": "O schema é a validação: obrigatoriedade, tamanhos e prioridades permitidas ficam num lugar só, e o errorHandler repassa as mensagens. versionKey: false evita o campo interno __v nas respostas. Se quebrar, nenhuma tarefa é lida ou gravada.",
+    "gotcha": "userId guarda o id do usuário do Postgres como texto: não existe chave estrangeira entre bancos diferentes, então apagar um usuário no Postgres deixa as tarefas dele órfãs no Mongo."
+  },
+  "backend/src/lib/database.ts": {
+    "what": "Cria o PrismaClient (Postgres) e exporta connectDatabases (conecta nos dois bancos e imprime ✓) e getDatabaseStatus (SELECT 1 no Postgres + estado da conexão do Mongoose), usado pelo GET /health.",
+    "why": "Um ponto só para os dois bancos deixa claro quem usa o quê e permite um /health que responde 503 se qualquer um cair. Se quebrar, a API não sobe.",
+    "gotcha": "O Prisma lê a DATABASE_URL do .env sozinho, enquanto o Mongo usa env.mongoUrl: as duas URLs são configuradas em lugares diferentes."
+  },
+  "backend/src/lib/env.ts": {
+    "what": "Objeto env com porta, URL do frontend, URL do Mongo e as opções do JWT (segredo, validade em ms, issuer, audience), lidos de process.env com valores padrão de desenvolvimento.",
+    "why": "Ser o único leitor de process.env evita nomes de variável espalhados e mostra toda a configuração numa tela. Os padrões permitem rodar sem configurar nada. Se quebrar, a API sobe com a configuração errada.",
+    "gotcha": "Os padrões são de desenvolvimento, inclusive JWT_SECRET='change-me': num deploy real, eles precisam vir do .env."
+  },
+  "backend/src/lib/appError.ts": {
+    "what": "Classe AppError (um Error com statusCode). Services, controllers e o authenticate lançam new AppError(mensagem, status).",
+    "why": "Separa os erros esperados (400, 401, 404, 409) dos inesperados: o errorHandler devolve os primeiros com a mensagem e trata o resto como 500. Se quebrar, todo erro de regra vira 500."
+  },
+  "backend/src/types/express.d.ts": {
+    "what": "Declaração de tipos que acrescenta user?: AuthUser ao Request do Express.",
+    "why": "Sem ela, o TypeScript não aceitaria req.user no authenticate e nos controllers. Só existe em tempo de compilação: não gera código JavaScript, por isso ninguém o 'usa' no grafo."
+  },
+  "backend/prisma/seed.ts": {
+    "what": "Script do npm run db:seed: apaga e recria os usuários admin e user (senha com bcrypt) no Postgres e 7 tarefas do admin no MongoDB, incluindo a tarefa composta 'Apresentação de Web & BD' com três níveis.",
+    "why": "Dá dados prontos para a demonstração e mostra os dois bancos sendo usados juntos. Se quebrar, o projeto continua funcionando, só começa vazio.",
+    "gotcha": "Apaga TODOS os usuários e TODAS as tarefas (user.deleteMany() e TaskModel.deleteMany({})): rodar o seed zera o que foi criado durante a aula."
+  }
+}
