@@ -106,7 +106,7 @@
     "gotcha": "O pool só conecta na primeira consulta, por isso connectDatabases roda um SELECT 1. As tabelas não são criadas aqui: quem aplica o db/schema.sql é o seed."
   },
   "backend/src/lib/env.ts": {
-    "what": "Objeto env com porta, URL do frontend, URL do Mongo e as opções do JWT (segredo, validade em ms, issuer, audience), lidos de process.env com valores padrão de desenvolvimento.",
+    "what": "Objeto env com porta, URL do frontend, URLs do Postgres e do Mongo e as opções do JWT (segredo, validade em ms, issuer, audience), lidos de process.env com valores padrão de desenvolvimento.",
     "why": "Ser o único leitor de process.env evita nomes de variável espalhados e mostra toda a configuração numa tela. Os padrões permitem rodar sem configurar nada. Se quebrar, a API sobe com a configuração errada.",
     "gotcha": "Os padrões são de desenvolvimento, inclusive JWT_SECRET='change-me': num deploy real, eles precisam vir do .env."
   },
