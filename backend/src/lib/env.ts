@@ -7,6 +7,9 @@
 export const env = {
   port: Number(process.env.PORT ?? 3000),
   frontendUrl: process.env.FRONTEND_URL ?? "http://localhost:5173",
+  databaseUrl:
+    process.env.DATABASE_URL ??
+    "postgresql://webbd:webbd@localhost:5433/webbd",
   mongoUrl: process.env.MONGO_URL ?? "mongodb://localhost:27017/webbd",
   jwt: {
     secret: process.env.JWT_SECRET ?? "change-me",

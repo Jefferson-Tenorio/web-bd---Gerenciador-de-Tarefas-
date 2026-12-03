@@ -6,16 +6,16 @@ Personal task manager (teaching project) with an Express API using **two databas
 
 ## Commands
 
-Run from the repo root (Node 22+, Docker required):
+Run from the repo root (Node 22+, Docker required). These are one-line commands in the root `package.json` (there is no `scripts/` folder):
 
 ```bash
-npm run setup      # copies .env.example -> .env, installs deps, starts DBs, prisma generate/migrate, seed
+npm run setup      # copies .env.example -> .env, installs deps, starts DBs, seed
+npm run clean      # delete node_modules and dist folders
 npm run dev        # API on :3000 (tsx watch) + Vite on :5173, via concurrently
-npm run check      # backend + frontend typecheck, then both builds; stops and prints full log on first failure
+npm run check      # backend + frontend typecheck, then both builds; stops on first failure
 npm run db:up      # start only the Postgres + Mongo containers
 npm run db:seed    # recreate users (Postgres) and tasks (MongoDB)
-npm run db:reset   # drop Postgres, reapply migrations, seed
-npm run db:migrate # prisma migrate dev (after editing backend/prisma/schema.prisma)
+npm run db:reset   # drop Postgres tables, recreate them from backend/db/schema.sql, seed
 ```
 
 Per side: `npm run typecheck --prefix backend` / `--prefix frontend`.
@@ -24,9 +24,9 @@ There are **no tests, no ESLint and no Prettier** (deliberately removed); `tsc` 
 
 ## Architecture
 
-**Data split** — `/auth` goes through Prisma to Postgres (`User`, `TokenDenylist` with FK + `ON DELETE CASCADE`); `/tasks` goes through Mongoose to MongoDB (`tasks` collection). `task.userId` holds the Postgres user id; there is no cross-database FK — the `authenticate` middleware is what guarantees it.
+**Data split** — `/auth` goes through the `pg` driver (plain parameterized SQL, no ORM) to Postgres (`users`, `token_denylist` with FK + `ON DELETE CASCADE`); `/tasks` goes through Mongoose to MongoDB (`tasks` collection). `task.userId` holds the Postgres user id; there is no cross-database FK — the `authenticate` middleware is what guarantees it.
 
-**Backend request flow** (`backend/src`): `routes.ts` (all endpoints in one file, plus rate limit and `authenticate`) → controller (reads `req`, picks status, responds) → service (business rules) → Prisma client or `TaskModel`. Intentionally **no repositories, factories or classes**: controllers and services are plain function modules that call Prisma/Mongoose directly. Don't reintroduce those layers.
+**Backend request flow** (`backend/src`): `routes.ts` (all endpoints in one file, plus rate limit and `authenticate`) → controller (reads `req`, picks status, responds) → service (business rules) → `pg` pool or `TaskModel`. Intentionally **no repositories, factories or classes**: controllers and services are plain function modules that call `pg`/Mongoose directly. Don't reintroduce those layers.
 
 - Errors: always `throw new AppError(message, status)`; Express 5 forwards async errors to `errorHandler`, so controllers have no `try/catch`. Mongoose validation errors become 400 with a Portuguese message.
 - Field validation lives in the Mongoose schema (`models/task.ts`), not in the service.

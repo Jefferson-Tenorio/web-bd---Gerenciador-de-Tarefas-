@@ -17,7 +17,7 @@ Precisa de **Node 22+** e **Docker**.
 
 ```bash
 npm install
-npm run setup   # .env, dependências, sobe os bancos, migrations e seed
+npm run setup   # .env, dependências, sobe os bancos, cria as tabelas e roda o seed
 npm run dev     # API em http://localhost:3000 e site em http://localhost:5173
 ```
 
@@ -31,7 +31,7 @@ Usuários de teste: `admin / admin123` (já tem tarefas) e `user / user123`.
 | `npm run db:down`  | Para os containers (os dados ficam nos volumes)        |
 | `npm run check`    | Typecheck e build dos dois lados                       |
 | `npm run db:seed`  | Recria os usuários (Postgres) e as tarefas (MongoDB)   |
-| `npm run db:reset` | Apaga o Postgres, reaplica as migrations e roda o seed |
+| `npm run db:reset` | Apaga e recria as tabelas do Postgres e roda o seed  |
 | `npm run clean`    | Remove node_modules e dist                             |
 
 > O Postgres fica na porta **5433** da máquina (não 5432) para não conflitar com outro Postgres local.
@@ -49,7 +49,7 @@ num arquivo, o que ele faz, por que existe e os cuidados. As descrições ficam 
                  ┌──────────────────────────┐
   React (5173) ──►  API Express (3000)       │
                  │                          │
-                 │  /auth ──► Prisma ───────┼──► POSTGRES  (users, token_denylist)
+                 │  /auth ──► pg (SQL) ─────┼──► POSTGRES  (users, token_denylist)
                  │  /tasks ─► Mongoose ─────┼──► MONGODB   (tasks)
                  └──────────────────────────┘
 ```
@@ -58,13 +58,13 @@ num arquivo, o que ele faz, por que existe e os cuidados. As descrições ficam 
 
 - Estrutura fixa e que quase nunca muda (id, username, senha).
 - Precisa de garantias que o banco relacional dá de graça: `username` **UNIQUE** e
-  **chave estrangeira** `TokenDenylist.userId → User.id` com `ON DELETE CASCADE`.
-- Schema em `backend/prisma/schema.prisma`; o SQL gerado está em `backend/prisma/migrations/`.
+  **chave estrangeira** `token_denylist.user_id → users.id` com `ON DELETE CASCADE`.
+- Sem ORM: o SQL das tabelas está em `backend/db/schema.sql` e as consultas, no `authService.ts`.
 
 **MongoDB (não relacional) — tarefas**
 
 - Cada tarefa é um **documento** JSON na coleção `tasks`. Campos opcionais (descrição, prazo) não
-  exigem migration para mudar.
+  exigem alterar uma tabela.
 - A tarefa composta é uma **árvore por referência ao pai**: a subtarefa guarda `parentId` apontando
   para o `_id` da tarefa pai. Profundidade ilimitada.
 - O que o Mongo **não** faz e a aplicação faz no lugar dele (bom ponto para discutir em aula):
@@ -92,11 +92,11 @@ Uma requisição passa sempre pelas mesmas camadas:
 
 ```
 routes.ts ──► middleware (authenticate) ──► controller ──► service ──► Model
- endpoints                                    HTTP          regras      Prisma (Postgres)
+ endpoints                                    HTTP          regras      SQL/pg (Postgres)
                                                             de negócio  TaskModel (MongoDB)
 ```
 
-- **Model**: `prisma/schema.prisma` (Postgres) e `src/models/task.ts` (MongoDB).
+- **Model**: `db/schema.sql` (Postgres) e `src/models/task.ts` (MongoDB).
 - **View**: o JSON que a API devolve, desenhado pelo React.
 - **Controller**: lê `req`, chama o service, escolhe o status e responde.
 - **Service**: as regras de negócio (hash de senha, JWT, tokens revogados, árvore de tarefas, cascata).
@@ -106,7 +106,7 @@ backend/src/
 ├── index.ts               cria o app, middlewares globais, conecta nos bancos e sobe
 ├── routes.ts              TODOS os endpoints num lugar só (+ rate limit e authenticate)
 ├── controllers/           authController, taskController (funções)
-├── services/              authService (Postgres via Prisma), taskService (MongoDB via Mongoose)
+├── services/              authService (Postgres via pg), taskService (MongoDB via Mongoose)
 ├── models/task.ts         schema Mongoose (também valida os campos) + tipos da tarefa
 ├── middlewares/           authenticate, errorHandler, requestLogger
 ├── lib/                   database (conexão com os 2 bancos), env, appError
@@ -114,7 +114,7 @@ backend/src/
 ```
 
 **Por que não há factories nem repositories** (o furniro tinha): cada repository teria uma única
-implementação e não há testes trocando uma por outra; o Prisma Client e os Models do Mongoose **já
+implementação e não há testes trocando uma por outra; o pool do `pg` e os Models do Mongoose **já
 são** a camada de acesso a dados. A factory só existia para montar as classes com `new` e chegou a
 causar um import circular. Sem elas, os services chamam o banco direto e controllers/services são
 módulos de funções simples (sem classes, sem `this`).
@@ -222,9 +222,9 @@ Escolhas para manter simples:
 | React Hook Form + Zod                        | `useState` + validação nativa do HTML                        |
 | react-hot-toast                              | mensagem na tela (aviso fixo no canto para erros)            |
 | 11 pastas no `src/` do frontend              | arquivos na raiz de `src/` + `components/`                   |
-| Factories + Repositories + interfaces        | services usam Prisma e Mongoose direto                       |
+| Factories + Repositories + interfaces        | services usam pg e Mongoose direto                           |
 | Classes com injeção pelo construtor          | módulos de funções (sem `new`, sem `this`)                   |
 | Um arquivo de rotas por recurso              | `routes.ts` com todos os endpoints                           |
 
 Mantidos: camadas routes → controller → service → model, JWT com Bearer + denylist,
-rate limit, Prisma + migrations + seed, React + Vite + TypeScript + Tailwind, Zustand e os scripts `setup/check/clean`.
+rate limit, SQL com `pg` + seed, React + Vite + TypeScript + Tailwind, Zustand e os comandos `setup/check/clean` (agora direto no `package.json`, sem a pasta `scripts/`).

@@ -86,7 +86,7 @@
     "gotcha": "O '!' em req.user! confia que a rota passou pelo authenticate: ligar estes handlers numa rota sem ele derruba a requisição com 500."
   },
   "backend/src/services/authService.ts": {
-    "what": "register (valida tamanhos, 409 se o nome existe, grava o hash bcrypt), login (compara a senha e assina um JWT HS256 com userId, username, jti, issuer, audience e validade), logout (grava o jti na TokenDenylist) e authenticateToken (verifica o JWT e consulta a denylist).",
+    "what": "register (valida tamanhos, 409 se o nome existe, grava o hash bcrypt), login (compara a senha e assina um JWT HS256 com userId, username, jti, issuer, audience e validade), logout (grava o jti na tabela token_denylist) e authenticateToken (verifica o JWT e consulta a denylist).",
     "why": "Um JWT sozinho não pode ser revogado antes de expirar; guardar o jti numa denylist no Postgres faz o logout valer na hora. A mesma mensagem para usuário inexistente e senha errada não revela quais nomes existem. Se quebrar, ninguém autentica e todas as rotas de tarefas param.",
     "gotcha": "O segredo padrão do JWT é 'change-me' (lib/env.ts): sem JWT_SECRET no .env, quem lê o código consegue forjar tokens. Os registros da denylist nunca são apagados depois que o token expira."
   },
@@ -101,9 +101,9 @@
     "gotcha": "userId guarda o id do usuário do Postgres como texto: não existe chave estrangeira entre bancos diferentes, então apagar um usuário no Postgres deixa as tarefas dele órfãs no Mongo."
   },
   "backend/src/lib/database.ts": {
-    "what": "Cria o PrismaClient (Postgres) e exporta connectDatabases (conecta nos dois bancos e imprime ✓) e getDatabaseStatus (SELECT 1 no Postgres + estado da conexão do Mongoose), usado pelo GET /health.",
+    "what": "Cria o pool do pg (Postgres) e exporta connectDatabases (conecta nos dois bancos e imprime ✓) e getDatabaseStatus (SELECT 1 no Postgres + estado da conexão do Mongoose), usado pelo GET /health.",
     "why": "Um ponto só para os dois bancos deixa claro quem usa o quê e permite um /health que responde 503 se qualquer um cair. Se quebrar, a API não sobe.",
-    "gotcha": "O Prisma lê a DATABASE_URL do .env sozinho, enquanto o Mongo usa env.mongoUrl: as duas URLs são configuradas em lugares diferentes."
+    "gotcha": "O pool só conecta na primeira consulta, por isso connectDatabases roda um SELECT 1. As tabelas não são criadas aqui: quem aplica o db/schema.sql é o seed."
   },
   "backend/src/lib/env.ts": {
     "what": "Objeto env com porta, URL do frontend, URL do Mongo e as opções do JWT (segredo, validade em ms, issuer, audience), lidos de process.env com valores padrão de desenvolvimento.",
@@ -118,9 +118,9 @@
     "what": "Declaração de tipos que acrescenta user?: AuthUser ao Request do Express.",
     "why": "Sem ela, o TypeScript não aceitaria req.user no authenticate e nos controllers. Só existe em tempo de compilação: não gera código JavaScript, por isso ninguém o 'usa' no grafo."
   },
-  "backend/prisma/seed.ts": {
-    "what": "Script do npm run db:seed: apaga e recria os usuários admin e user (senha com bcrypt) no Postgres e 7 tarefas do admin no MongoDB, incluindo a tarefa composta 'Apresentação de Web & BD' com três níveis.",
+  "backend/db/seed.ts": {
+    "what": "Script do npm run db:seed: cria as tabelas do schema.sql, apaga e recria os usuários admin e user (senha com bcrypt) no Postgres e 7 tarefas do admin no MongoDB, incluindo a tarefa composta 'Apresentação de Web & BD' com três níveis.",
     "why": "Dá dados prontos para a demonstração e mostra os dois bancos sendo usados juntos. Se quebrar, o projeto continua funcionando, só começa vazio.",
-    "gotcha": "Apaga TODOS os usuários e TODAS as tarefas (user.deleteMany() e TaskModel.deleteMany({})): rodar o seed zera o que foi criado durante a aula."
+    "gotcha": "Apaga TODOS os usuários e TODAS as tarefas (DELETE FROM users e TaskModel.deleteMany({})): rodar o seed zera o que foi criado durante a aula."
   }
 }
